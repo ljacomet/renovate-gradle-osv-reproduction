@@ -1,0 +1,41 @@
+name: Renovate
+
+on:
+  workflow_dispatch:
+    inputs:
+      log-level:
+        description: Renovate log level
+        type: choice
+        default: debug
+        options:
+          - debug
+          - info
+          - trace
+      dry-run:
+        description: Only log what Renovate would do, without creating branches or pull requests
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable dry run
+        if: inputs.dry-run
+        run: echo "RENOVATE_DRY_RUN=full" >> "$GITHUB_ENV"
+      # OSV alerts for the gradle-version datasource need Renovate 45.22.0 or later.
+      # The action defaults to the latest 45.x release.
+      - uses: renovatebot/github-action@v48.0.3
+        with:
+          # GITHUB_TOKEN is not enough: Renovate has to update a workflow file.
+          token: ${{ secrets.RENOVATE_TOKEN }}
+        env:
+          LOG_LEVEL: ${{ inputs.log-level }}
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
